@@ -290,6 +290,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/Message"
 
+  /users/{id}/inbox:
+    get:
+      operationId: getUserInbox
+      tags: [users]
+      summary: Get recent messages on the user's help requests from others
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: since
+          in: query
+          description: ISO timestamp — only return messages after this time
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Inbox messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InboxMessage"
+
   /stats/summary:
     get:
       operationId: getStatsSummary
@@ -536,6 +562,32 @@ components:
       required:
         - senderId
         - content
+
+    InboxMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        helpRequestId:
+          type: integer
+        helpRequestTitle:
+          type: string
+        senderId:
+          type: integer
+        senderName:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - helpRequestId
+        - helpRequestTitle
+        - senderId
+        - senderName
+        - content
+        - createdAt
 
     StatsSummary:
       type: object

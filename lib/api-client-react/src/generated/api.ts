@@ -24,8 +24,10 @@ import type {
   DeleteHelpRequest200,
   ErrorResponse,
   GetRecentActivityParams,
+  GetUserInboxParams,
   HealthStatus,
   HelpRequest,
+  InboxMessage,
   ListHelpRequestsParams,
   Message,
   StatsSummary,
@@ -1046,6 +1048,112 @@ export const useCreateMessage = <
 > => {
   return useMutation(getCreateMessageMutationOptions(options));
 };
+
+/**
+ * @summary Get recent messages on the user's help requests from others
+ */
+export const getGetUserInboxUrl = (id: number, params?: GetUserInboxParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/users/${id}/inbox?${stringifiedParams}`
+    : `/api/users/${id}/inbox`;
+};
+
+export const getUserInbox = async (
+  id: number,
+  params?: GetUserInboxParams,
+  options?: RequestInit,
+): Promise<InboxMessage[]> => {
+  return customFetch<InboxMessage[]>(getGetUserInboxUrl(id, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserInboxQueryKey = (
+  id: number,
+  params?: GetUserInboxParams,
+) => {
+  return [`/api/users/${id}/inbox`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetUserInboxQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserInbox>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  params?: GetUserInboxParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserInbox>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetUserInboxQueryKey(id, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserInbox>>> = ({
+    signal,
+  }) => getUserInbox(id, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserInbox>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserInboxQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserInbox>>
+>;
+export type GetUserInboxQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get recent messages on the user's help requests from others
+ */
+
+export function useGetUserInbox<
+  TData = Awaited<ReturnType<typeof getUserInbox>>,
+  TError = ErrorType<unknown>,
+>(
+  id: number,
+  params?: GetUserInboxParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getUserInbox>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserInboxQueryOptions(id, params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Get platform summary stats

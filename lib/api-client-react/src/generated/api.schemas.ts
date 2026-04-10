@@ -157,6 +157,16 @@ export interface CreateMessageBody {
   content: string;
 }
 
+export interface InboxMessage {
+  id: number;
+  helpRequestId: number;
+  helpRequestTitle: string;
+  senderId: number;
+  senderName: string;
+  content: string;
+  createdAt: string;
+}
+
 export type StatsSummaryCategoryCounts = { [key: string]: number };
 
 export interface StatsSummary {
@@ -209,6 +219,13 @@ export const ListHelpRequestsCategory = {
 
 export type DeleteHelpRequest200 = {
   success: boolean;
+};
+
+export type GetUserInboxParams = {
+  /**
+   * ISO timestamp — only return messages after this time
+   */
+  since?: string;
 };
 
 export type GetRecentActivityParams = {

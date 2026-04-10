@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, usersTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, usersTable, helpRequestsTable, messagesTable } from "@workspace/db";
+import { eq, and, gt } from "drizzle-orm";
 import { CreateUserBody, GetUserParams } from "@workspace/api-zod";
 
 const router = Router();
@@ -58,6 +58,62 @@ router.get("/users/:id", async (req, res): Promise<void> => {
     helpCount: user.helpCount,
     createdAt: user.createdAt.toISOString(),
   });
+});
+
+router.get("/users/:id/inbox", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const userId = Number(raw);
+  if (isNaN(userId)) {
+    res.status(400).json({ error: "Invalid user id" });
+    return;
+  }
+
+  const sinceParam = req.query.since;
+  const since = sinceParam && typeof sinceParam === "string" ? new Date(sinceParam) : new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+  // Get all requests where this user is the requester
+  const myRequests = await db.select().from(helpRequestsTable).where(eq(helpRequestsTable.requesterId, userId));
+  if (myRequests.length === 0) {
+    res.json([]);
+    return;
+  }
+
+  const requestIds = myRequests.map(r => r.id);
+
+  // Get all messages on those requests from OTHER people, since the timestamp
+  const allMessages: {
+    id: number; helpRequestId: number; senderId: number; content: string; createdAt: Date;
+  }[] = [];
+
+  for (const reqId of requestIds) {
+    const msgs = await db.select().from(messagesTable)
+      .where(and(eq(messagesTable.helpRequestId, reqId), gt(messagesTable.createdAt, since)));
+    for (const m of msgs) {
+      if (m.senderId !== userId) {
+        allMessages.push(m);
+      }
+    }
+  }
+
+  // Sort by newest first
+  allMessages.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+  // Enrich with sender name and request title
+  const enriched = await Promise.all(allMessages.map(async (m) => {
+    const [sender] = await db.select().from(usersTable).where(eq(usersTable.id, m.senderId));
+    const request = myRequests.find(r => r.id === m.helpRequestId);
+    return {
+      id: m.id,
+      helpRequestId: m.helpRequestId,
+      helpRequestTitle: request?.title ?? "Unknown Request",
+      senderId: m.senderId,
+      senderName: sender?.name ?? "Someone",
+      content: m.content,
+      createdAt: m.createdAt.toISOString(),
+    };
+  }));
+
+  res.json(enriched);
 });
 
 export default router;

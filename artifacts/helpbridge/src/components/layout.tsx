@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { HeartHandshake, Home, List, PlusCircle, User as UserIcon, LogOut } from "lucide-react";
+import { HeartHandshake, Home, List, PlusCircle, User as UserIcon, LogOut, Bell } from "lucide-react";
 import { useCurrentUser } from "@/contexts/user-context";
 import { useGetUser, useGetEmergencyAlerts } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useMessageNotifications } from "@/hooks/use-message-notifications";
+import { NotificationBanner } from "@/components/notification-banner";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -22,6 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
     query: { enabled: !!currentUserId }
   });
   const { data: alerts } = useGetEmergencyAlerts({ query: { refetchInterval: 10000 } });
+  const { notifications, dismissNotification, dismissAll } = useMessageNotifications();
 
   const activeAlerts = alerts?.filter(a => a.status === 'open') || [];
 
@@ -52,6 +55,19 @@ export function Layout({ children }: { children: ReactNode }) {
                 Ask for Help
               </Button>
             </Link>
+
+            {notifications.length > 0 && (
+              <button
+                onClick={dismissAll}
+                className="relative p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                title="New messages on your requests"
+              >
+                <Bell className="h-5 w-5" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-white">
+                  {notifications.length}
+                </span>
+              </button>
+            )}
 
             <div className="pl-2 md:pl-3 md:border-l border-border">
               {userLoading ? (
@@ -119,6 +135,12 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="flex-1 w-full max-w-6xl mx-auto p-4 md:p-6 lg:p-8 animate-in fade-in duration-500">
         {children}
       </main>
+
+      <NotificationBanner
+        notifications={notifications}
+        onDismiss={dismissNotification}
+        onDismissAll={dismissAll}
+      />
 
       <div className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border bg-background pb-safe z-50">
         <div className="flex justify-around items-center h-16">

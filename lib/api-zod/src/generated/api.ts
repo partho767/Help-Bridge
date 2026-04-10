@@ -263,6 +263,31 @@ export const CreateMessageBody = zod.object({
 });
 
 /**
+ * @summary Get recent messages on the user's help requests from others
+ */
+export const GetUserInboxParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetUserInboxQueryParams = zod.object({
+  since: zod.coerce
+    .string()
+    .optional()
+    .describe("ISO timestamp — only return messages after this time"),
+});
+
+export const GetUserInboxResponseItem = zod.object({
+  id: zod.number(),
+  helpRequestId: zod.number(),
+  helpRequestTitle: zod.string(),
+  senderId: zod.number(),
+  senderName: zod.string(),
+  content: zod.string(),
+  createdAt: zod.string(),
+});
+export const GetUserInboxResponse = zod.array(GetUserInboxResponseItem);
+
+/**
  * @summary Get platform summary stats
  */
 export const GetStatsSummaryResponse = zod.object({
