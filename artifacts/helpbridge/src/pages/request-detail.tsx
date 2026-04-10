@@ -3,6 +3,7 @@ import {
   useGetHelpRequest, 
   useAcceptHelpRequest, 
   useUpdateHelpRequest,
+  useDeleteHelpRequest,
   useListMessages,
   useCreateMessage,
   HelpRequestStatus,
@@ -18,6 +19,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { 
   getCategoryIcon, 
   getUrgencyColor, 
@@ -34,7 +46,8 @@ import {
   Send, 
   CheckCircle2, 
   XCircle, 
-  AlertTriangle 
+  AlertTriangle,
+  Trash2
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -43,6 +56,7 @@ export default function RequestDetail({ params }: { params: { id: string } }) {
   const { currentUserId } = useCurrentUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const [messageContent, setMessageContent] = useState("");
@@ -60,6 +74,7 @@ export default function RequestDetail({ params }: { params: { id: string } }) {
 
   const acceptMutation = useAcceptHelpRequest();
   const updateMutation = useUpdateHelpRequest();
+  const deleteMutation = useDeleteHelpRequest();
   const messageMutation = useCreateMessage();
 
   // Scroll to bottom of chat when new messages arrive
@@ -101,8 +116,9 @@ export default function RequestDetail({ params }: { params: { id: string } }) {
   const canAccept = !isRequester && request.status === HelpRequestStatus.open;
   const canComplete = (isRequester || isHelper) && request.status === HelpRequestStatus.accepted;
   const canCancel = isRequester && (request.status === HelpRequestStatus.open || request.status === HelpRequestStatus.accepted);
-  
-  const hasChatAccess = isRequester || isHelper || request.status === HelpRequestStatus.open; // Anyone can message on open requests? Let's say only requester and helper, or open to all until accepted. If open, anyone can offer help in chat.
+  const canDelete = isRequester;
+
+  const hasChatAccess = isRequester || isHelper || request.status === HelpRequestStatus.open;
 
   const Icon = getCategoryIcon(request.category);
   const isEmergency = request.urgency === HelpRequestUrgency.emergency;
@@ -129,6 +145,19 @@ export default function RequestDetail({ params }: { params: { id: string } }) {
           queryClient.invalidateQueries({ queryKey: ['/api/help-requests', requestId] });
         },
         onError: () => toast({ variant: "destructive", title: "Error", description: "Could not update status." })
+      }
+    );
+  };
+
+  const handleDelete = () => {
+    deleteMutation.mutate(
+      { id: requestId },
+      {
+        onSuccess: () => {
+          toast({ title: "Request Deleted", description: "Your request has been permanently removed." });
+          navigate("/");
+        },
+        onError: () => toast({ variant: "destructive", title: "Error", description: "Could not delete the request." }),
       }
     );
   };
@@ -211,41 +240,76 @@ export default function RequestDetail({ params }: { params: { id: string } }) {
               </div>
             </div>
             
-            {(canAccept || canComplete || canCancel) && (
-              <div className="bg-muted/30 p-6 border-t border-border flex flex-wrap gap-3 items-center justify-end">
-                {canCancel && (
-                  <Button 
-                    variant="outline" 
-                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={() => handleStatusChange(HelpRequestStatus.cancelled)}
-                    disabled={updateMutation.isPending}
-                  >
-                    <XCircle className="h-4 w-4 mr-2" />
-                    Cancel Request
-                  </Button>
-                )}
-                {canComplete && (
-                  <Button 
-                    variant="default" 
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                    onClick={() => handleStatusChange(HelpRequestStatus.completed)}
-                    disabled={updateMutation.isPending}
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                    Mark Completed
-                  </Button>
-                )}
-                {canAccept && (
-                  <Button 
-                    size="lg" 
-                    className={`font-semibold ${isEmergency ? 'bg-destructive hover:bg-destructive/90 text-destructive-foreground' : ''}`}
-                    onClick={handleAccept}
-                    disabled={acceptMutation.isPending}
-                  >
-                    <CheckCircle2 className="h-5 w-5 mr-2" />
-                    {acceptMutation.isPending ? "Accepting..." : "I Can Help"}
-                  </Button>
-                )}
+            {(canAccept || canComplete || canCancel || canDelete) && (
+              <div className="bg-muted/30 p-6 border-t border-border flex flex-wrap gap-3 items-center justify-between">
+                <div className="flex flex-wrap gap-3">
+                  {canDelete && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
+                          disabled={deleteMutation.isPending}
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete Request
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete this request?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently remove the request and all its messages. This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Keep Request</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                          >
+                            Yes, Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-3 ml-auto">
+                  {canCancel && (
+                    <Button
+                      variant="outline"
+                      className="text-muted-foreground hover:bg-muted"
+                      onClick={() => handleStatusChange(HelpRequestStatus.cancelled)}
+                      disabled={updateMutation.isPending}
+                    >
+                      <XCircle className="h-4 w-4 mr-2" />
+                      Cancel Request
+                    </Button>
+                  )}
+                  {canComplete && (
+                    <Button
+                      variant="default"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      onClick={() => handleStatusChange(HelpRequestStatus.completed)}
+                      disabled={updateMutation.isPending}
+                    >
+                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      Mark Completed
+                    </Button>
+                  )}
+                  {canAccept && (
+                    <Button
+                      size="lg"
+                      className={`font-semibold ${isEmergency ? 'bg-destructive hover:bg-destructive/90 text-destructive-foreground' : ''}`}
+                      onClick={handleAccept}
+                      disabled={acceptMutation.isPending}
+                    >
+                      <CheckCircle2 className="h-5 w-5 mr-2" />
+                      {acceptMutation.isPending ? "Accepting..." : "I Can Help"}
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
           </div>

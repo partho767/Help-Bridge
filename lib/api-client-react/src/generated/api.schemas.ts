@@ -207,6 +207,10 @@ export const ListHelpRequestsCategory = {
   other: "other",
 } as const;
 
+export type DeleteHelpRequest200 = {
+  success: boolean;
+};
+
 export type GetRecentActivityParams = {
   limit?: number;
 };

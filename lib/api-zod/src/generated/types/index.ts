@@ -12,6 +12,7 @@ export * from "./createHelpRequestBodyCategory";
 export * from "./createHelpRequestBodyUrgency";
 export * from "./createMessageBody";
 export * from "./createUserBody";
+export * from "./deleteHelpRequest200";
 export * from "./errorResponse";
 export * from "./getRecentActivityParams";
 export * from "./healthStatus";

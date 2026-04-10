@@ -187,6 +187,17 @@ export const UpdateHelpRequestResponse = zod.object({
 });
 
 /**
+ * @summary Delete a help request
+ */
+export const DeleteHelpRequestParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteHelpRequestResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * @summary Accept a help request
  */
 export const AcceptHelpRequestParams = zod.object({

@@ -191,6 +191,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/HelpRequest"
 
+  /help-requests/{id}/delete:
+    delete:
+      operationId: deleteHelpRequest
+      tags: [requests]
+      summary: Delete a help request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /help-requests/{id}/accept:
     post:
       operationId: acceptHelpRequest

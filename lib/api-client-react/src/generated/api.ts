@@ -21,6 +21,7 @@ import type {
   CreateHelpRequestBody,
   CreateMessageBody,
   CreateUserBody,
+  DeleteHelpRequest200,
   ErrorResponse,
   GetRecentActivityParams,
   HealthStatus,
@@ -699,6 +700,90 @@ export const useUpdateHelpRequest = <
   TContext
 > => {
   return useMutation(getUpdateHelpRequestMutationOptions(options));
+};
+
+/**
+ * @summary Delete a help request
+ */
+export const getDeleteHelpRequestUrl = (id: number) => {
+  return `/api/help-requests/${id}/delete`;
+};
+
+export const deleteHelpRequest = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DeleteHelpRequest200> => {
+  return customFetch<DeleteHelpRequest200>(getDeleteHelpRequestUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteHelpRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteHelpRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteHelpRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteHelpRequest"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteHelpRequest>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteHelpRequest(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteHelpRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteHelpRequest>>
+>;
+
+export type DeleteHelpRequestMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a help request
+ */
+export const useDeleteHelpRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteHelpRequest>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteHelpRequest>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteHelpRequestMutationOptions(options));
 };
 
 /**

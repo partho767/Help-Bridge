@@ -1,20 +1,28 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { HeartHandshake, Home, List, PlusCircle, User as UserIcon, Bell } from "lucide-react";
+import { HeartHandshake, Home, List, PlusCircle, User as UserIcon, LogOut } from "lucide-react";
 import { useCurrentUser } from "@/contexts/user-context";
-import { useListUsers, useGetEmergencyAlerts } from "@workspace/api-client-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useGetUser, useGetEmergencyAlerts } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
-  const { currentUserId, setCurrentUserId } = useCurrentUser();
-  const { data: users, isLoading: usersLoading } = useListUsers();
+  const { currentUserId, logout } = useCurrentUser();
+  const { data: currentUser, isLoading: userLoading } = useGetUser(currentUserId!, {
+    query: { enabled: !!currentUserId }
+  });
   const { data: alerts } = useGetEmergencyAlerts({ query: { refetchInterval: 10000 } });
 
-  const currentUser = users?.find(u => u.id === currentUserId);
   const activeAlerts = alerts?.filter(a => a.status === 'open') || [];
 
   return (
@@ -26,7 +34,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <HeartHandshake className="h-6 w-6" />
               <span className="hidden sm:inline-block">HelpBridge</span>
             </Link>
-            
+
             <nav className="hidden md:flex items-center gap-1 text-sm font-medium">
               <Link href="/" className={`px-4 py-2 rounded-md transition-colors ${location === '/' ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                 Dashboard
@@ -37,43 +45,57 @@ export function Layout({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <Link href="/requests/new" className="hidden sm:flex">
               <Button size="sm" className="gap-2 font-medium">
                 <PlusCircle className="h-4 w-4" />
                 Ask for Help
               </Button>
             </Link>
-            
-            <div className="flex items-center gap-2 pl-2 md:pl-4 md:border-l border-border">
-              <span className="text-xs text-muted-foreground hidden lg:inline-block mr-2">Acting as:</span>
-              {usersLoading ? (
-                <Skeleton className="h-9 w-[140px] rounded-md" />
-              ) : (
-                <Select value={currentUserId.toString()} onValueChange={(val) => setCurrentUserId(Number(val))}>
-                  <SelectTrigger className="w-[140px] h-9 border-border bg-background">
-                    <SelectValue placeholder="Select user" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {users?.map(user => (
-                      <SelectItem key={user.id} value={user.id.toString()}>
-                        {user.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              
-              {currentUser && (
-                <Link href={`/profile/${currentUser.id}`}>
-                  <Avatar className="h-9 w-9 border border-border cursor-pointer hover:ring-2 ring-primary ring-offset-2 ring-offset-background transition-all">
-                    <AvatarImage src={currentUser.avatarUrl || undefined} />
-                    <AvatarFallback className="bg-primary/10 text-primary font-medium">
-                      {currentUser.name.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                </Link>
-              )}
+
+            <div className="pl-2 md:pl-3 md:border-l border-border">
+              {userLoading ? (
+                <Skeleton className="h-9 w-9 rounded-full" />
+              ) : currentUser ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-2 rounded-full ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                      <Avatar className="h-9 w-9 border border-border hover:ring-2 ring-primary ring-offset-2 ring-offset-background transition-all cursor-pointer">
+                        <AvatarImage src={currentUser.avatarUrl || undefined} />
+                        <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
+                          {currentUser.name.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden lg:block text-sm font-medium max-w-[120px] truncate">
+                        {currentUser.name}
+                      </span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{currentUser.name}</p>
+                        <p className="text-xs leading-none text-muted-foreground truncate">{currentUser.email}</p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href={`/profile/${currentUser.id}`} className="cursor-pointer flex items-center gap-2">
+                        <UserIcon className="h-4 w-4" />
+                        My Profile
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive cursor-pointer flex items-center gap-2"
+                      onClick={logout}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
             </div>
           </div>
         </div>

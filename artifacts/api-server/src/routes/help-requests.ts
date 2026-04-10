@@ -160,6 +160,23 @@ router.post("/help-requests/:id/accept", async (req, res): Promise<void> => {
   res.json(enriched);
 });
 
+router.delete("/help-requests/:id/delete", async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number(raw);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+  const [deleted] = await db.delete(helpRequestsTable).where(eq(helpRequestsTable.id, id)).returning();
+  if (!deleted) {
+    res.status(404).json({ error: "Help request not found" });
+    return;
+  }
+  // Also delete associated messages
+  await db.delete(messagesTable).where(eq(messagesTable.helpRequestId, id));
+  res.json({ success: true });
+});
+
 // Messages
 router.get("/help-requests/:id/messages", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
