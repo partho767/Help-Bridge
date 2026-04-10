@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: HelpBridge API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User operations
+  - name: requests
+    description: Help request operations
+  - name: messages
+    description: Chat message operations
+  - name: stats
+    description: Statistics and summaries
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,283 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /help-requests:
+    get:
+      operationId: listHelpRequests
+      tags: [requests]
+      summary: List help requests
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, accepted, completed, cancelled]
+        - name: urgency
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, emergency]
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [medicine, blood, ride, tutoring, food, other]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of help requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HelpRequest"
+    post:
+      operationId: createHelpRequest
+      tags: [requests]
+      summary: Create a new help request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHelpRequestBody"
+      responses:
+        "201":
+          description: Help request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HelpRequest"
+
+  /help-requests/{id}:
+    get:
+      operationId: getHelpRequest
+      tags: [requests]
+      summary: Get a help request by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Help request found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HelpRequest"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateHelpRequest
+      tags: [requests]
+      summary: Update a help request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHelpRequestBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HelpRequest"
+
+  /help-requests/{id}/accept:
+    post:
+      operationId: acceptHelpRequest
+      tags: [requests]
+      summary: Accept a help request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptHelpRequestBody"
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HelpRequest"
+
+  /help-requests/{id}/messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List messages for a help request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: createMessage
+      tags: [messages]
+      summary: Send a message in a help request thread
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMessageBody"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /stats/summary:
+    get:
+      operationId: getStatsSummary
+      tags: [stats]
+      summary: Get platform summary stats
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatsSummary"
+
+  /stats/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [stats]
+      summary: Get recent help request activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HelpRequest"
+
+  /stats/emergency-alerts:
+    get:
+      operationId: getEmergencyAlerts
+      tags: [stats]
+      summary: Get active emergency-level help requests
+      responses:
+        "200":
+          description: Emergency alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HelpRequest"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +319,215 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        avatarUrl:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        helpCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - helpCount
+        - createdAt
+
+    CreateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        location:
+          type: string
+          nullable: true
+      required:
+        - name
+        - email
+
+    HelpRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [medicine, blood, ride, tutoring, food, other]
+        urgency:
+          type: string
+          enum: [low, medium, high, emergency]
+        status:
+          type: string
+          enum: [open, accepted, completed, cancelled]
+        location:
+          type: string
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        requesterId:
+          type: integer
+        requesterName:
+          type: string
+        helperId:
+          type: integer
+          nullable: true
+        helperName:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - category
+        - urgency
+        - status
+        - location
+        - requesterId
+        - requesterName
+        - createdAt
+        - updatedAt
+
+    CreateHelpRequestBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [medicine, blood, ride, tutoring, food, other]
+        urgency:
+          type: string
+          enum: [low, medium, high, emergency]
+        location:
+          type: string
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        requesterId:
+          type: integer
+      required:
+        - title
+        - description
+        - category
+        - urgency
+        - location
+        - requesterId
+
+    UpdateHelpRequestBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [open, accepted, completed, cancelled]
+        title:
+          type: string
+        description:
+          type: string
+        urgency:
+          type: string
+          enum: [low, medium, high, emergency]
+
+    AcceptHelpRequestBody:
+      type: object
+      properties:
+        helperId:
+          type: integer
+      required:
+        - helperId
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        helpRequestId:
+          type: integer
+        senderId:
+          type: integer
+        senderName:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - helpRequestId
+        - senderId
+        - senderName
+        - content
+        - createdAt
+
+    CreateMessageBody:
+      type: object
+      properties:
+        senderId:
+          type: integer
+        content:
+          type: string
+      required:
+        - senderId
+        - content
+
+    StatsSummary:
+      type: object
+      properties:
+        totalRequests:
+          type: integer
+        openRequests:
+          type: integer
+        completedRequests:
+          type: integer
+        emergencyRequests:
+          type: integer
+        totalHelpers:
+          type: integer
+        categoryCounts:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+        - totalRequests
+        - openRequests
+        - completedRequests
+        - emergencyRequests
+        - totalHelpers
+        - categoryCounts
